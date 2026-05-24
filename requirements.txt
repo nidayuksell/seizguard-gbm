@@ -1,0 +1,24 @@
+# SeizGuard-GBM | Python dependencies
+# Generated for Python 3.14
+# Install with: pip install -r requirements.txt
+
+# ── Core app ──────────────────────────────────────────────────────────────────
+streamlit==1.57.0
+pillow==12.2.0
+
+# ── Data science ──────────────────────────────────────────────────────────────
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.17.1
+matplotlib==3.10.9
+
+# ── Machine learning ──────────────────────────────────────────────────────────
+scikit-learn==1.8.0
+imbalanced-learn==0.14.1
+xgboost==3.2.0
+shap==0.51.0
+
+# ── AI report generation ──────────────────────────────────────────────────────
+# NOTE: google-generativeai is deprecated upstream. Migration to google-genai
+#       (the new Gemini SDK) is planned for Phase 2.
+google-generativeai==0.8.6
