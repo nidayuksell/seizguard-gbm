@@ -13,7 +13,7 @@ import io
 import base64
 import pathlib
 import time
-import google.generativeai as genai
+from groq import Groq
 from PIL import Image as PILImage
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
@@ -140,9 +140,8 @@ EOR_RISK  = {
     'GTR':    ('Optimal Resection',       '#00CC44'),
 }
 
-# --- GEMINI ---
-genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-gemini_model = genai.GenerativeModel("gemini-2.5-flash")
+# --- GROQ ---
+_groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 # --- MODEL ---
 @st.cache_resource
@@ -162,32 +161,37 @@ def load_model():
 def generate_clinical_report(age, location, cortex_proximity, tumor_volume,
                               multifocal, p53_overexpression, eor,
                               flair_energy, flair_entropy, risk_pct, risk_level):
-    prompt = f"""
-    You are a clinical decision support AI specialized in neuro-oncology.
-    Write a concise professional clinical summary for the treating neurologist.
+    prompt = f"""You are a clinical decision support AI specialized in neuro-oncology.
+Write a concise professional clinical summary for the treating neurologist.
 
-    Patient profile:
-    - Age: {age} years
-    - GBM location: {location} lobe
-    - Cortex proximity: {cortex_proximity} cm
-    - Tumour volume: {tumor_volume} cm³
-    - Multifocal disease: {"Yes" if multifocal else "No"}
-    - p53 overexpression (>40 %): {"Positive" if p53_overexpression else "Negative"}
-    - Extent of resection: {eor}
-    - Peritumoral FLAIR energy (placeholder): {flair_energy:.0f}
-    - Peritumoral FLAIR entropy (placeholder): {flair_entropy:.2f}
+Patient profile:
+- Age: {age} years
+- GBM location: {location} lobe
+- Cortex proximity: {cortex_proximity} cm
+- Tumour volume: {tumor_volume} cm³
+- Multifocal disease: {"Yes" if multifocal else "No"}
+- p53 overexpression (>40 %): {"Positive" if p53_overexpression else "Negative"}
+- Extent of resection: {eor}
+- Peritumoral FLAIR energy (placeholder): {flair_energy:.0f}
+- Peritumoral FLAIR entropy (placeholder): {flair_entropy:.2f}
 
-    SeizGuard-GBM AI prediction: {risk_pct:.1f} % seizure risk — {risk_level}.
+SeizGuard-GBM AI prediction: {risk_pct:.1f} % seizure risk — {risk_level}.
 
-    Provide:
-    1) Clinical interpretation of the risk level
-    2) Key modifiable and non-modifiable risk factors for this patient
-    3) Antiepileptic drug (AED) recommendations per SNO/EANO guidelines
-    4) Suggested follow-up plan and monitoring frequency
+Provide:
+1) Clinical interpretation of the risk level
+2) Key modifiable and non-modifiable risk factors for this patient
+3) Antiepileptic drug (AED) recommendations per SNO/EANO guidelines
+4) Suggested follow-up plan and monitoring frequency
 
-    Under 300 words. Use professional medical language.
-    """
-    return gemini_model.generate_content(prompt).text
+Under 300 words. Use professional medical language."""
+
+    response = _groq_client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.4,
+        max_tokens=512,
+    )
+    return response.choices[0].message.content
 
 # --- SESSION STATE ---
 def reset_patient():
